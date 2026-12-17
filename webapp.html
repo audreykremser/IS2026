@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Number Guessing Game</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+            color: #222;
+            background: #f3f4f6;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: grid;
+            place-items: center;
+            padding: 1.25rem;
+        }
+
+        main {
+            width: min(100%, 30rem);
+            padding: 2rem;
+            border-radius: 1rem;
+            background: #fff;
+            box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 10%);
+        }
+
+        h1 {
+            margin: 0 0 0.5rem;
+            font-size: clamp(1.75rem, 6vw, 2.25rem);
+        }
+
+        p {
+            line-height: 1.5;
+        }
+
+        form {
+            display: flex;
+            gap: 0.75rem;
+            margin: 1.5rem 0 1rem;
+        }
+
+        input,
+        button {
+            min-height: 2.75rem;
+            border: 1px solid #aeb4bc;
+            border-radius: 0.5rem;
+            font: inherit;
+        }
+
+        input {
+            width: 100%;
+            min-width: 0;
+            padding: 0.5rem 0.75rem;
+        }
+
+        button {
+            padding: 0.5rem 1rem;
+            border-color: #176b36;
+            background: #176b36;
+            color: #fff;
+            font-weight: 650;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #105329;
+        }
+
+        button:focus-visible,
+        input:focus-visible {
+            outline: 3px solid #3b82f6;
+            outline-offset: 2px;
+        }
+
+        .meter-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 650;
+        }
+
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .meter {
+            height: 1.5rem;
+            overflow: hidden;
+            border-radius: 999px;
+            background: #d1d5db;
+        }
+
+        .meter-fill {
+            width: 0%;
+            height: 100%;
+            border-radius: inherit;
+            background: #888;
+            transition: width 250ms ease, background-color 250ms ease;
+        }
+
+        #feedback {
+            min-height: 1.5em;
+            margin-bottom: 0;
+        }
+
+        #replay {
+            margin-top: 0.5rem;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Guess the Number</h1>
+        <p>I'm thinking of a whole number from 1 to 100. Enter a guess and use the color meter to see how close you are.</p>
+
+        <form id="guess-form">
+            <label class="visually-hidden" for="guess">Your guess, from 1 to 100</label>
+            <input id="guess" name="guess" type="number" min="1" max="100" step="1" placeholder="1 to 100" required autofocus>
+            <button type="submit">Guess</button>
+        </form>
+
+        <span class="meter-label">Closeness</span>
+        <div id="meter" class="meter" role="progressbar" aria-label="Closeness to the secret number" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="meter-fill" class="meter-fill"></div>
+        </div>
+        <p id="feedback" aria-live="polite">Make a guess to begin.</p>
+        <button id="replay" type="button" hidden>Play again</button>
+    </main>
+
+    <script>
+        const form = document.querySelector("#guess-form");
+        const guessInput = document.querySelector("#guess");
+        const meter = document.querySelector("#meter");
+        const meterFill = document.querySelector("#meter-fill");
+        const feedback = document.querySelector("#feedback");
+        const replayButton = document.querySelector("#replay");
+
+        let secretNumber = newSecretNumber();
+
+        function newSecretNumber() {
+            return Math.floor(Math.random() * 100) + 1;
+        }
+
+        function colorForCloseness(percent) {
+            const start = [136, 136, 136];
+            const end = [0, 255, 0];
+            const amount = percent / 100;
+            const channels = start.map((channel, index) =>
+                Math.round(channel + (end[index] - channel) * amount)
+            );
+            return `rgb(${channels.join(", ")})`;
+        }
+
+        form.addEventListener("submit", (event) => {
+            event.preventDefault();
+
+            const guess = guessInput.valueAsNumber;
+            if (!Number.isInteger(guess) || guess < 1 || guess > 100) {
+                guessInput.reportValidity();
+                return;
+            }
+
+            const distance = Math.abs(secretNumber - guess);
+            const closeness = Math.round(((99 - distance) / 99) * 100);
+            const color = colorForCloseness(closeness);
+
+            meter.setAttribute("aria-valuenow", String(closeness));
+            meterFill.style.width = `${closeness}%`;
+            meterFill.style.backgroundColor = color;
+
+            if (distance === 0) {
+                feedback.textContent = `You won! The number was ${secretNumber}.`;
+                guessInput.disabled = true;
+                form.querySelector("button").disabled = true;
+                replayButton.hidden = false;
+                replayButton.focus();
+            } else {
+                feedback.textContent = "Not quite. The meter shows how close your guess was—try again!";
+                guessInput.select();
+            }
+        });
+
+        replayButton.addEventListener("click", () => {
+            secretNumber = newSecretNumber();
+            form.reset();
+            guessInput.disabled = false;
+            form.querySelector("button").disabled = false;
+            meter.setAttribute("aria-valuenow", "0");
+            meterFill.style.width = "0%";
+            meterFill.style.backgroundColor = "#888";
+            feedback.textContent = "New number chosen. Make a guess!";
+            replayButton.hidden = true;
+            guessInput.focus();
+        });
+    </script>
+</body>
+</html>

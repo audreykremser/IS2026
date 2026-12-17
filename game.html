@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hunger Games Word Search</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: clamp(1rem, 4vw, 3rem);
+            background: #e9f0ec;
+            color: #23332f;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        main {
+            width: min(100%, 70rem);
+            margin: 0 auto;
+            padding: clamp(1.25rem, 4vw, 2.5rem);
+            border: 1px solid #d5dfd8;
+            border-radius: 1rem;
+            background: #fff;
+            box-shadow: 0 0.75rem 2rem rgb(26 51 44 / 10%);
+        }
+
+        h1,
+        h2 {
+            color: #173d36;
+            font-family: Georgia, "Times New Roman", serif;
+        }
+
+        h1 {
+            margin: 0 0 0.5rem;
+            font-size: clamp(2rem, 5vw, 3rem);
+        }
+
+        h2 {
+            margin: 0 0 1rem;
+        }
+
+        .intro {
+            margin-top: 0;
+            color: #52635c;
+        }
+
+        .home-link {
+            margin: 0 0 1rem;
+        }
+
+        .home-link a {
+            color: #176b48;
+            font-weight: 700;
+            text-underline-offset: 0.2em;
+        }
+
+        .home-link a:hover {
+            color: #105437;
+        }
+
+        .game-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin: 1.5rem 0 0.75rem;
+        }
+
+        #score {
+            color: #173d36;
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+
+        button {
+            min-height: 2.75rem;
+            padding: 0.6rem 1rem;
+            border: 0;
+            border-radius: 0.5rem;
+            background: #176b48;
+            color: #fff;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #105437;
+        }
+
+        button:focus-visible,
+        .word-search:focus-visible,
+        a:focus-visible {
+            outline: 3px solid #d39b37;
+            outline-offset: 3px;
+        }
+
+        #status {
+            min-height: 1.5em;
+            margin: 0.5rem 0;
+            color: #52635c;
+        }
+
+        .word-search {
+            display: grid;
+            grid-template-columns: repeat(30, minmax(0, 1fr));
+            width: min(100%, 56rem);
+            aspect-ratio: 1;
+            gap: 2px;
+            margin: 1rem auto 2rem;
+            padding: 0.4rem;
+            border: 1px solid #cbd8d0;
+            border-radius: 0.65rem;
+            background: #dce7e0;
+            touch-action: none;
+            user-select: none;
+        }
+
+        .cell {
+            display: grid;
+            min-width: 0;
+            place-items: center;
+            border-radius: 2px;
+            background: #fff;
+            color: #263b32;
+            font-size: clamp(0.42rem, 1.45vw, 0.9rem);
+            font-weight: 700;
+            line-height: 1;
+            cursor: crosshair;
+            user-select: none;
+        }
+
+        .cell.selected {
+            background: #3973b9;
+            color: #fff;
+        }
+
+        .cell.found {
+            background: #159447;
+            color: #fff;
+        }
+
+        .word-bank {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+            gap: 0.65rem;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .word-bank li {
+            padding: 0.6rem 0.75rem;
+            border: 1px solid #d5dfd8;
+            border-radius: 0.5rem;
+            background: #f5f8f6;
+            color: #344840;
+            font-weight: 650;
+            text-align: center;
+        }
+
+        .word-bank li.found {
+            border-color: #9bd6ae;
+            background: #e3f5e8;
+            color: #176b36;
+            text-decoration: line-through;
+        }
+
+        dialog {
+            width: min(calc(100% - 2rem), 28rem);
+            padding: 2rem;
+            border: 1px solid #d5dfd8;
+            border-radius: 1rem;
+            color: #23332f;
+            text-align: center;
+            box-shadow: 0 1rem 3rem rgb(0 0 0 / 25%);
+        }
+
+        dialog::backdrop {
+            background: rgb(16 35 27 / 65%);
+        }
+
+        dialog h2 {
+            margin-top: 0;
+        }
+
+        @media (max-width: 520px) {
+            body {
+                padding: 0.5rem;
+            }
+
+            main {
+                padding: 1rem 0.75rem;
+            }
+
+            .word-search {
+                gap: 1px;
+                padding: 0.25rem;
+            }
+
+            .game-controls {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <p class="home-link"><a href="index.html">Back to Home</a></p>
+        <h1>Hunger Games Word Search</h1>
+        <p class="intro">Find each hidden word by clicking and dragging in a straight line. Words may run in any direction.</p>
+
+        <div class="game-controls">
+            <div id="score" aria-live="polite">Score: 0</div>
+            <button id="restart" type="button">Restart Game</button>
+        </div>
+        <p id="status" role="status" aria-live="polite">Select a word in the letter grid to get started.</p>
+
+        <div id="word-search" class="word-search" role="grid" tabindex="0" aria-label="30 by 30 word search letter grid. Use arrow keys to move and Enter or Space to select the start and end of a word."></div>
+
+        <section aria-labelledby="word-bank-heading">
+            <h2 id="word-bank-heading">Word Bank</h2>
+            <ul id="word-bank" class="word-bank"></ul>
+        </section>
+    </main>
+
+    <dialog id="win-dialog" aria-labelledby="win-heading">
+        <h2 id="win-heading">Congratulations!</h2>
+        <p id="win-message">You found every word!</p>
+        <button id="play-again" type="button">Play Again</button>
+    </dialog>
+
+    <script>
+        const SIZE = 30;
+        const POINTS_PER_WORD = 10;
+        const WORDS = [
+            { key: "HUNGERGAMES", label: "HUNGER GAMES" },
+            { key: "KATNISS", label: "KATNISS" },
+            { key: "PEETA", label: "PEETA" },
+            { key: "GALE", label: "GALE" },
+            { key: "PRIM", label: "PRIM" },
+            { key: "SNOW", label: "SNOW" },
+            { key: "PANEM", label: "PANEM" },
+            { key: "MOCKINGJAY", label: "MOCKINGJAY" },
+            { key: "CATCHINGFIRE", label: "CATCHING FIRE" },
+            { key: "DISTRICT12", label: "DISTRICT 12" },
+            { key: "ARENA", label: "ARENA" },
+            { key: "TRIBUTE", label: "TRIBUTE" },
+            { key: "CAPITOL", label: "CAPITOL" },
+            { key: "RUE", label: "RUE" },
+            { key: "FINNICK", label: "FINNICK" },
+            { key: "HAYMITCH", label: "HAYMITCH" },
+            { key: "EFFIE", label: "EFFIE" },
+            { key: "JOHANNA", label: "JOHANNA" },
+            { key: "CINNA", label: "CINNA" },
+            { key: "CATO", label: "CATO" },
+            { key: "CLOVE", label: "CLOVE" },
+            { key: "GLIMMER", label: "GLIMMER" },
+            { key: "FOXFACE", label: "FOXFACE" },
+            { key: "THRESH", label: "THRESH" },
+            { key: "BEETEE", label: "BEETEE" },
+            { key: "WIRES", label: "WIRES" },
+            { key: "PLUTARCH", label: "PLUTARCH" },
+            { key: "COIN", label: "COIN" },
+            { key: "BOGGS", label: "BOGGS" },
+            { key: "CAESAR", label: "CAESAR" },
+            { key: "LUCYGRAY", label: "LUCY GRAY" },
+            { key: "SEJANUS", label: "SEJANUS" },
+            { key: "DISTRICT13", label: "DISTRICT 13" },
+            { key: "JABBERJAY", label: "JABBERJAY" },
+            { key: "NIGHTLOCK", label: "NIGHTLOCK" },
+            { key: "CORNUCOPIA", label: "CORNUCOPIA" }
+        ];
+        const DIRECTIONS = [
+            [0, 1], [1, 0], [0, -1], [-1, 0],
+            [1, 1], [1, -1], [-1, 1], [-1, -1]
+        ];
+
+        const board = document.querySelector("#word-search");
+        const wordBank = document.querySelector("#word-bank");
+        const scoreDisplay = document.querySelector("#score");
+        const status = document.querySelector("#status");
+        const restartButton = document.querySelector("#restart");
+        const winDialog = document.querySelector("#win-dialog");
+        const winMessage = document.querySelector("#win-message");
+        const playAgainButton = document.querySelector("#play-again");
+
+        let puzzle;
+        let cells = [];
+        let foundWords = new Set();
+        let score = 0;
+        let selectionStart = null;
+        let previewCells = [];
+        let activeCell = { row: 0, col: 0 };
+
+        function createPuzzle() {
+            const letters = Array.from({ length: SIZE }, () => Array(SIZE).fill(""));
+            const wordsByLength = [...WORDS].sort((a, b) => b.key.length - a.key.length);
+
+            for (const word of wordsByLength) {
+                let placed = false;
+
+                for (let attempt = 0; attempt < 5000 && !placed; attempt += 1) {
+                    const [rowStep, colStep] = DIRECTIONS[Math.floor(Math.random() * DIRECTIONS.length)];
+                    const startRow = Math.floor(Math.random() * SIZE);
+                    const startCol = Math.floor(Math.random() * SIZE);
+                    const endRow = startRow + rowStep * (word.key.length - 1);
+                    const endCol = startCol + colStep * (word.key.length - 1);
+
+                    if (endRow < 0 || endRow >= SIZE || endCol < 0 || endCol >= SIZE) {
+                        continue;
+                    }
+
+                    let canPlace = true;
+                    for (let index = 0; index < word.key.length; index += 1) {
+                        const row = startRow + rowStep * index;
+                        const col = startCol + colStep * index;
+                        const existingLetter = letters[row][col];
+                        if (existingLetter && existingLetter !== word.key[index]) {
+                            canPlace = false;
+                            break;
+                        }
+                    }
+
+                    if (!canPlace) {
+                        continue;
+                    }
+
+                    for (let index = 0; index < word.key.length; index += 1) {
+                        const row = startRow + rowStep * index;
+                        const col = startCol + colStep * index;
+                        letters[row][col] = word.key[index];
+                    }
+                    placed = true;
+                }
+
+                if (!placed) {
+                    throw new Error(`Could not place "${word.label}" in the puzzle.`);
+                }
+            }
+
+            return letters.map((row) => row.map((letter) =>
+                letter || String.fromCharCode(65 + Math.floor(Math.random() * 26))
+            ));
+        }
+
+        function renderBoard() {
+            board.replaceChildren();
+            cells = [];
+
+            for (let row = 0; row < SIZE; row += 1) {
+                cells[row] = [];
+                for (let col = 0; col < SIZE; col += 1) {
+                    const cell = document.createElement("div");
+                    cell.className = "cell";
+                    cell.id = `cell-${row}-${col}`;
+                    cell.dataset.row = String(row);
+                    cell.dataset.col = String(col);
+                    cell.setAttribute("role", "gridcell");
+                    cell.setAttribute("aria-label", `${puzzle[row][col]}, row ${row + 1}, column ${col + 1}`);
+                    cell.textContent = puzzle[row][col];
+                    board.append(cell);
+                    cells[row][col] = cell;
+                }
+            }
+
+            activeCell = { row: 0, col: 0 };
+            updateActiveCell();
+        }
+
+        function renderWordBank() {
+            wordBank.replaceChildren();
+            for (const word of WORDS) {
+                const item = document.createElement("li");
+                item.dataset.word = word.key;
+                item.textContent = word.label;
+                wordBank.append(item);
+            }
+        }
+
+        function updateActiveCell() {
+            board.setAttribute("aria-activedescendant", `cell-${activeCell.row}-${activeCell.col}`);
+        }
+
+        function getCellCoordinates(cell) {
+            return {
+                row: Number(cell.dataset.row),
+                col: Number(cell.dataset.col)
+            };
+        }
+
+        function getCellAtPoint(x, y) {
+            const element = document.elementFromPoint(x, y);
+            if (!element || !board.contains(element)) {
+                return null;
+            }
+            return element.closest(".cell");
+        }
+
+        function getPath(start, end) {
+            const rowDelta = end.row - start.row;
+            const colDelta = end.col - start.col;
+            if (rowDelta !== 0 && colDelta !== 0 && Math.abs(rowDelta) !== Math.abs(colDelta)) {
+                return null;
+            }
+
+            const steps = Math.max(Math.abs(rowDelta), Math.abs(colDelta));
+            const rowStep = Math.sign(rowDelta);
+            const colStep = Math.sign(colDelta);
+            return Array.from({ length: steps + 1 }, (_, index) => ({
+                row: start.row + rowStep * index,
+                col: start.col + colStep * index
+            }));
+        }
+
+        function clearPreview() {
+            for (const point of previewCells) {
+                cells[point.row][point.col].classList.remove("selected");
+            }
+            previewCells = [];
+        }
+
+        function showPreview(end) {
+            clearPreview();
+            const path = getPath(selectionStart, end);
+            if (!path) {
+                return;
+            }
+
+            previewCells = path;
+            for (const point of path) {
+                cells[point.row][point.col].classList.add("selected");
+            }
+        }
+
+        function finishSelection(end) {
+            const path = end ? getPath(selectionStart, end) : null;
+            clearPreview();
+            selectionStart = null;
+
+            if (!path) {
+                status.textContent = "Select a straight line of letters.";
+                return;
+            }
+
+            const selectedWord = path.map((point) => puzzle[point.row][point.col]).join("");
+            const reversedWord = [...selectedWord].reverse().join("");
+            const word = WORDS.find((entry) => entry.key === selectedWord || entry.key === reversedWord);
+
+            if (!word) {
+                status.textContent = "That isn't a word in the bank. Keep searching!";
+                return;
+            }
+            if (foundWords.has(word.key)) {
+                status.textContent = `${word.label} was already found.`;
+                return;
+            }
+
+            foundWords.add(word.key);
+            score += POINTS_PER_WORD;
+            for (const point of path) {
+                cells[point.row][point.col].classList.add("found");
+            }
+            wordBank.querySelector(`[data-word="${word.key}"]`).classList.add("found");
+            scoreDisplay.textContent = `Score: ${score}`;
+
+            if (foundWords.size === WORDS.length) {
+                status.textContent = "You found every word!";
+                winMessage.textContent = `You found all ${WORDS.length} words and scored ${score} points.`;
+                winDialog.showModal();
+            } else {
+                status.textContent = `${word.label} found! +${POINTS_PER_WORD} points.`;
+            }
+        }
+
+        function resetGame() {
+            if (winDialog.open) {
+                winDialog.close();
+            }
+            puzzle = createPuzzle();
+            foundWords = new Set();
+            score = 0;
+            selectionStart = null;
+            previewCells = [];
+            scoreDisplay.textContent = "Score: 0";
+            status.textContent = "Select a word in the letter grid to get started.";
+            renderWordBank();
+            renderBoard();
+        }
+
+        board.addEventListener("pointerdown", (event) => {
+            const cell = event.target.closest(".cell");
+            if (!cell) {
+                return;
+            }
+            event.preventDefault();
+            selectionStart = getCellCoordinates(cell);
+            activeCell = selectionStart;
+            updateActiveCell();
+            board.focus();
+            showPreview(selectionStart);
+            board.setPointerCapture(event.pointerId);
+        });
+
+        board.addEventListener("pointermove", (event) => {
+            if (!selectionStart || !board.hasPointerCapture(event.pointerId)) {
+                return;
+            }
+            const cell = getCellAtPoint(event.clientX, event.clientY);
+            if (cell) {
+                activeCell = getCellCoordinates(cell);
+                updateActiveCell();
+                showPreview(activeCell);
+            }
+        });
+
+        board.addEventListener("pointerup", (event) => {
+            if (!selectionStart) {
+                return;
+            }
+            const cell = getCellAtPoint(event.clientX, event.clientY);
+            finishSelection(cell ? getCellCoordinates(cell) : null);
+            if (board.hasPointerCapture(event.pointerId)) {
+                board.releasePointerCapture(event.pointerId);
+            }
+        });
+
+        board.addEventListener("pointercancel", () => {
+            clearPreview();
+            selectionStart = null;
+        });
+
+        board.addEventListener("keydown", (event) => {
+            const moves = {
+                ArrowUp: [-1, 0],
+                ArrowDown: [1, 0],
+                ArrowLeft: [0, -1],
+                ArrowRight: [0, 1]
+            };
+
+            if (moves[event.key]) {
+                event.preventDefault();
+                activeCell = {
+                    row: Math.max(0, Math.min(SIZE - 1, activeCell.row + moves[event.key][0])),
+                    col: Math.max(0, Math.min(SIZE - 1, activeCell.col + moves[event.key][1]))
+                };
+                updateActiveCell();
+                if (selectionStart) {
+                    showPreview(activeCell);
+                }
+            } else if (event.key === "Escape") {
+                clearPreview();
+                selectionStart = null;
+            } else if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                if (selectionStart) {
+                    finishSelection(activeCell);
+                } else {
+                    selectionStart = activeCell;
+                    showPreview(activeCell);
+                }
+            }
+        });
+
+        restartButton.addEventListener("click", resetGame);
+        playAgainButton.addEventListener("click", resetGame);
+        resetGame();
+    </script>
+</body>
+</html>
